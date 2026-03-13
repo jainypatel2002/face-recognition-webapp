@@ -1,24 +1,34 @@
 export type UserRole = "admin" | "operator";
 export type PersonStatus = "active" | "inactive" | "archived";
+export type CaptureMode = "live_camera" | "file_upload";
 export type ScanResultType =
   | "match_found"
   | "no_match"
   | "capture_invalid"
   | "liveness_failed";
 
+export interface ActionResponseMeta {
+  success: boolean;
+  error_code: string | null;
+  message: string;
+  request_id?: string | null;
+}
+
 export interface User {
   id: string;
   email: string;
   role: UserRole;
+  full_name: string | null;
+  is_active: boolean;
   created_at: string;
   updated_at: string;
-  last_login_at: string | null;
 }
 
 export interface PersonSummary {
   id: string;
   full_name: string;
   nickname: string | null;
+  custom_id: string | null;
   reference_code: string | null;
   status: PersonStatus;
   created_at: string;
@@ -29,12 +39,18 @@ export interface PersonSummary {
 
 export interface PersonImage {
   id: string;
+  storage_bucket: string;
   storage_path: string;
-  width: number;
-  height: number;
-  quality_score: number;
+  width: number | null;
+  height: number | null;
+  mime_type: string | null;
+  quality_score: number | null;
   created_at: string;
+  preview_url: string | null;
   is_primary: boolean;
+  embedding_count: number;
+  has_embedding: boolean;
+  source_type: "capture" | "upload";
 }
 
 export interface PersonDetail extends PersonSummary {
@@ -50,7 +66,7 @@ export interface PeopleResponse {
 export interface PersonFormValues {
   full_name: string;
   nickname: string;
-  reference_code: string;
+  custom_id: string;
   notes: string;
   status: PersonStatus;
 }
@@ -74,17 +90,44 @@ export interface RecognitionMatchedPerson {
   id: string;
   full_name: string;
   nickname: string | null;
-  thumbnail_path: string | null;
+  custom_id: string | null;
+  reference_code: string | null;
+  thumbnail_url: string | null;
+  status?: PersonStatus;
 }
 
+export type WorkflowNextAction =
+  | "view_person"
+  | "scan_again"
+  | "retry_scan"
+  | "add_person"
+  | "review_person"
+  | "enroll_another"
+  | "continue_enrollment";
+
 export interface RecognitionScanResponse {
+  success: boolean;
+  error_code: string | null;
+  message: string;
+  request_id?: string | null;
   result_type: ScanResultType;
+  next_action: Extract<WorkflowNextAction, "view_person" | "retry_scan" | "add_person">;
+  can_add_as_person: boolean;
   confidence_score: number | null;
   liveness_score: number | null;
   reason: string | null;
   matched_person: RecognitionMatchedPerson | null;
   timestamp: string;
   scan_log_id: string;
+  capture_mode: CaptureMode;
+  capture_saved: boolean;
+  capture_storage_bucket: string | null;
+  capture_storage_path: string | null;
+  capture_preview_url: string | null;
+  settings_snapshot: Pick<
+    SettingsResponse,
+    "store_scan_captures" | "require_live_capture" | "quality_checks_enabled"
+  >;
   review?: Record<string, unknown> | null;
 }
 
@@ -97,6 +140,11 @@ export interface ScanLogItem {
   matched_person_id: string | null;
   matched_person_name: string | null;
   scanned_by_email: string | null;
+  capture_mode: CaptureMode;
+  capture_saved: boolean;
+  capture_storage_bucket: string | null;
+  capture_storage_path: string | null;
+  capture_preview_url: string | null;
   created_at: string;
 }
 
@@ -110,15 +158,12 @@ export interface EnrollmentLogItem {
   created_at: string;
 }
 
-export interface AuditLogItem {
-  id: string;
-  event_type: string;
-  actor_email: string | null;
-  entity_type: string;
-  entity_id: string | null;
-  success: boolean;
-  metadata_json: Record<string, unknown>;
-  created_at: string;
+export interface PaginatedResponse<T> {
+  items: T[];
+  total: number;
+  limit: number;
+  offset: number;
+  has_more: boolean;
 }
 
 export interface DashboardSummary {
@@ -128,18 +173,17 @@ export interface DashboardSummary {
   failed_today: number;
   recent_scans: ScanLogItem[];
   recent_enrollments: EnrollmentLogItem[];
-  recent_admin_events: AuditLogItem[];
 }
 
 export interface SettingsResponse {
   threshold_match: number;
-  threshold_duplicate: number;
   threshold_liveness: number;
+  duplicate_threshold: number;
   max_image_size_mb: number;
   min_face_size: number;
   require_live_capture: boolean;
+  quality_checks_enabled: boolean;
   store_scan_captures: boolean;
-  review_debug_enabled: boolean;
   updated_at: string;
 }
 
@@ -147,7 +191,21 @@ export interface RecognitionPublicSettings {
   require_live_capture: boolean;
   min_face_size: number;
   max_image_size_mb: number;
+  quality_checks_enabled: boolean;
+  store_scan_captures: boolean;
   challenge_mode: string;
+}
+
+export interface RecognitionServiceHealthResponse {
+  status: "starting" | "ok" | "degraded";
+  recognition_ready: boolean;
+  environment: string;
+  service: string;
+  health_url: string;
+  docs_url: string;
+  startup_error_category: string | null;
+  startup_error_message: string | null;
+  model_cache_dir: string;
 }
 
 export interface EnrollmentBatchItem {
@@ -158,13 +216,32 @@ export interface EnrollmentBatchItem {
   reason?: string | null;
   quality_score?: number | null;
   duplicate_match?: string | null;
+  duplicate_person_id?: string | null;
+  storage_bucket?: string | null;
+  storage_path?: string | null;
+  preview_url?: string | null;
+  has_embedding?: boolean;
+  source_type?: "capture" | "upload";
 }
 
 export interface EnrollmentBatchResponse {
+  success: boolean;
+  error_code: string | null;
+  message: string;
+  request_id?: string | null;
+  result_type: "enrollment_saved";
+  next_action: Extract<WorkflowNextAction, "view_person" | "enroll_another" | "continue_enrollment">;
   person: PersonDetail;
   accepted_count: number;
   rejected_count: number;
   items: EnrollmentBatchItem[];
   duplicate_override_used: boolean;
+  image_ids: string[];
+  enrollment_log_id: string | null;
 }
 
+export interface PersonCreateResponse extends ActionResponseMeta {
+  result_type: "person_created";
+  next_action: Extract<WorkflowNextAction, "continue_enrollment" | "view_person">;
+  person: PersonDetail;
+}

@@ -1,12 +1,11 @@
 import { expect, test } from "@playwright/test";
 
-test("mobile layout exposes the bottom navigation", async ({ context, page, baseURL }, testInfo) => {
+import { enableE2EAuthBypass } from "./helpers";
+
+test("mobile layout exposes the bottom navigation", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "mobile-chrome", "mobile-only assertion");
-  await context.addCookies([
-    { name: "fr_session", value: "test-session", url: baseURL! },
-    { name: "fr_csrf", value: "test-csrf", url: baseURL! },
-  ]);
-  await page.route("**/api/proxy/auth/me", async (route) => {
+  await enableE2EAuthBypass(page);
+  await page.route("**/api/auth/me", async (route) => {
     await route.fulfill({
       status: 200,
       contentType: "application/json",
@@ -14,13 +13,14 @@ test("mobile layout exposes the bottom navigation", async ({ context, page, base
         id: "1",
         email: "admin@example.com",
         role: "admin",
+        full_name: "Admin User",
+        is_active: true,
         created_at: "2026-03-11T19:00:00.000Z",
         updated_at: "2026-03-11T19:00:00.000Z",
-        last_login_at: "2026-03-11T19:00:00.000Z",
       }),
     });
   });
-  await page.route("**/api/proxy/dashboard/summary", async (route) => {
+  await page.route("**/api/dashboard/summary", async (route) => {
     await route.fulfill({
       status: 200,
       contentType: "application/json",
@@ -31,12 +31,11 @@ test("mobile layout exposes the bottom navigation", async ({ context, page, base
         failed_today: 0,
         recent_scans: [],
         recent_enrollments: [],
-        recent_admin_events: [],
       }),
     });
   });
 
   await page.goto("/dashboard");
-  await expect(page.getByText("Dashboard")).toBeVisible();
-  await expect(page.getByRole("link", { name: "Scan" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Daily recognition overview" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Scan", exact: true })).toBeVisible();
 });

@@ -2,19 +2,30 @@
 
 import type { ReactNode } from "react";
 import { useEffect } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 
 import { useAuth } from "@/components/layout/auth-provider";
 
 export function ProtectedRoute({ children }: { children: ReactNode }) {
   const { user, loading } = useAuth();
   const router = useRouter();
+  const pathname = usePathname();
+
+  const isAdminOnly =
+    pathname === "/enroll" ||
+    pathname === "/settings" ||
+    pathname.startsWith("/settings/");
 
   useEffect(() => {
     if (!loading && !user) {
       router.replace("/login");
+      return;
     }
-  }, [loading, router, user]);
+
+    if (!loading && user && isAdminOnly && user.role !== "admin") {
+      router.replace("/dashboard");
+    }
+  }, [isAdminOnly, loading, router, user]);
 
   if (loading || !user) {
     return (
@@ -24,6 +35,10 @@ export function ProtectedRoute({ children }: { children: ReactNode }) {
         </div>
       </div>
     );
+  }
+
+  if (isAdminOnly && user.role !== "admin") {
+    return null;
   }
 
   return <>{children}</>;

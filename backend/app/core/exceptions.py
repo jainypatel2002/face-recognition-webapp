@@ -20,6 +20,7 @@ async def api_error_handler(request: Request, exc: ApiError) -> JSONResponse:
     return JSONResponse(
         status_code=exc.status_code,
         content={
+            "message": exc.message,
             "error": exc.message,
             "details": exc.details,
             "request_id": getattr(request.state, "request_id", None),
@@ -31,6 +32,7 @@ async def validation_error_handler(request: Request, exc: RequestValidationError
     return JSONResponse(
         status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
         content={
+            "message": "Request validation failed",
             "error": "Request validation failed",
             "details": exc.errors(),
             "request_id": getattr(request.state, "request_id", None),
@@ -42,9 +44,9 @@ async def unhandled_exception_handler(request: Request, exc: Exception) -> JSONR
     return JSONResponse(
         status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
         content={
+            "message": "Internal server error",
             "error": "Internal server error",
             "details": None,
             "request_id": getattr(request.state, "request_id", None),
         },
     )
-

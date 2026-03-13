@@ -3,6 +3,8 @@
 @tailwind utilities;
 
 :root {
+  --font-sans: "Avenir Next", "Segoe UI", "Helvetica Neue", sans-serif;
+  --font-mono: "IBM Plex Mono", "SFMono-Regular", "Menlo", "Monaco", monospace;
   --background: 207 40% 98%;
   --foreground: 218 31% 13%;
   --card: 0 0% 100%;
@@ -50,4 +52,3 @@ body {
 input[type="file"] {
   font-size: 0.875rem;
 }
-

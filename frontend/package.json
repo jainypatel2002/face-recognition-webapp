@@ -3,15 +3,19 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev",
-    "build": "next build",
-    "start": "next start",
+    "dev": "node ./scripts/run-next.mjs dev --webpack",
+    "build": "node ./scripts/run-next.mjs build --webpack",
+    "start": "node ./scripts/run-next.mjs start",
     "lint": "next lint",
+    "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "seed:admin": "node ./scripts/seed-admin.mjs"
   },
   "dependencies": {
+    "@supabase/ssr": "^0.6.1",
+    "@supabase/supabase-js": "^2.58.0",
     "clsx": "^2.1.1",
     "lucide-react": "^0.468.0",
     "next": "^16.0.0",
@@ -35,4 +39,3 @@
     "vitest": "^2.1.8"
   }
 }
-

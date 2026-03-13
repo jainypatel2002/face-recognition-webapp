@@ -5,7 +5,9 @@ import { Activity, Camera, ClipboardList, ShieldCheck, UserPlus, Users } from "l
 import { useEffect, useState } from "react";
 
 import { ActivityTable } from "@/components/activity-table";
+import { DashboardEmptyState } from "@/components/dashboard/dashboard-empty-state";
 import { DashboardStatCard } from "@/components/dashboard-stat-card";
+import { useAuth } from "@/components/layout/auth-provider";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { apiClient } from "@/lib/api";
@@ -13,8 +15,14 @@ import type { DashboardSummary } from "@/lib/types";
 import { formatDateTime, statusTone } from "@/lib/utils";
 
 export default function DashboardPage() {
+  const { user } = useAuth();
   const [summary, setSummary] = useState<DashboardSummary | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const isFirstUse =
+    summary &&
+    summary.total_enrolled_people === 0 &&
+    summary.recent_scans.length === 0 &&
+    summary.recent_enrollments.length === 0;
 
   useEffect(() => {
     apiClient
@@ -41,12 +49,14 @@ export default function DashboardPage() {
             </p>
           </CardHeader>
           <CardContent className="flex flex-wrap gap-3">
-            <Link href="/enroll">
-              <Button>
-                <UserPlus className="mr-2 h-4 w-4" />
-                Enroll person
-              </Button>
-            </Link>
+            {user?.role === "admin" ? (
+              <Link href="/enroll">
+                <Button>
+                  <UserPlus className="mr-2 h-4 w-4" />
+                  Enroll person
+                </Button>
+              </Link>
+            ) : null}
             <Link href="/scan">
               <Button variant="secondary">
                 <Camera className="mr-2 h-4 w-4" />
@@ -91,6 +101,8 @@ export default function DashboardPage() {
         </Card>
       </section>
 
+      {user && isFirstUse ? <DashboardEmptyState fullName={user.full_name} role={user.role} /> : null}
+
       <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
         <DashboardStatCard
           label="Enrolled people"
@@ -114,7 +126,7 @@ export default function DashboardPage() {
         />
       </section>
 
-      <section className="grid gap-6 xl:grid-cols-3">
+      <section className="grid gap-6 xl:grid-cols-2">
         <ActivityTable
           title="Recent scans"
           rows={(summary?.recent_scans ?? []).map((scan) => ({
@@ -134,18 +146,7 @@ export default function DashboardPage() {
             meta: record.action_type.replaceAll("_", " "),
           }))}
         />
-        <ActivityTable
-          title="Recent admin events"
-          rows={(summary?.recent_admin_events ?? []).map((record) => ({
-            id: record.id,
-            title: record.event_type.replaceAll("_", " "),
-            subtitle: `${record.actor_email ?? "system"} • ${formatDateTime(record.created_at)}`,
-            meta: record.success ? "success" : "failed",
-            tone: record.success ? "success" : "danger",
-          }))}
-        />
       </section>
     </div>
   );
 }
-

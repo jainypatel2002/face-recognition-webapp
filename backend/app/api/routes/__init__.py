@@ -1,4 +1,3 @@
-from app.api.routes import auth, dashboard, enrollment, health, logs, people, recognition, settings
+from app.api.routes import health, recognition
 
-__all__ = ["auth", "dashboard", "enrollment", "health", "logs", "people", "recognition", "settings"]
-
+__all__ = ["health", "recognition"]

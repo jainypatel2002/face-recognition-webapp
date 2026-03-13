@@ -4,16 +4,17 @@ import Link from "next/link";
 import { Search, UserPlus, Users } from "lucide-react";
 import { useEffect, useState } from "react";
 
-import { Badge } from "@/components/ui/badge";
+import { useAuth } from "@/components/layout/auth-provider";
+import { PersonListCard } from "@/components/people/person-list-card";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { apiClient } from "@/lib/api";
 import type { PeopleResponse, PersonStatus } from "@/lib/types";
-import { formatDateTime } from "@/lib/utils";
 
 export default function PeoplePage() {
+  const { user } = useAuth();
   const [items, setItems] = useState<PeopleResponse>({ items: [], total: 0 });
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState<PersonStatus | "all">("all");
@@ -38,19 +39,21 @@ export default function PeoplePage() {
             </p>
             <h1 className="mt-2 text-3xl font-semibold text-foreground">Manage enrolled people</h1>
           </div>
-          <Link href="/enroll">
-            <Button>
-              <UserPlus className="mr-2 h-4 w-4" />
-              Enroll person
-            </Button>
-          </Link>
+          {user?.role === "admin" ? (
+            <Link href="/enroll">
+              <Button>
+                <UserPlus className="mr-2 h-4 w-4" />
+                Enroll person
+              </Button>
+            </Link>
+          ) : null}
         </CardHeader>
         <CardContent className="grid gap-4 md:grid-cols-[1fr_180px]">
           <div className="relative">
             <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
             <Input
               className="pl-11"
-              placeholder="Search name, nickname, or reference code"
+              placeholder="Search name, nickname, or custom ID"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
             />
@@ -66,34 +69,7 @@ export default function PeoplePage() {
 
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {items.items.map((person) => (
-          <Link key={person.id} href={`/people/${person.id}`}>
-            <Card className="h-full transition hover:-translate-y-0.5 hover:border-primary/40">
-              <CardHeader className="flex flex-row items-start justify-between gap-4">
-                <div>
-                  <h2 className="text-xl font-semibold text-foreground">{person.full_name}</h2>
-                  <p className="mt-1 text-sm text-slate-500">
-                    {person.nickname || person.reference_code || "No secondary label"}
-                  </p>
-                </div>
-                <Badge tone={person.status === "active" ? "success" : person.status === "inactive" ? "warning" : "neutral"}>
-                  {person.status}
-                </Badge>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="grid grid-cols-2 gap-3">
-                  <div className="rounded-2xl bg-muted px-4 py-3">
-                    <p className="text-xs uppercase tracking-[0.18em] text-slate-500">Images</p>
-                    <p className="mt-2 text-xl font-semibold text-foreground">{person.enrollment_count}</p>
-                  </div>
-                  <div className="rounded-2xl bg-muted px-4 py-3">
-                    <p className="text-xs uppercase tracking-[0.18em] text-slate-500">Embeddings</p>
-                    <p className="mt-2 text-xl font-semibold text-foreground">{person.embedding_count}</p>
-                  </div>
-                </div>
-                <p className="text-sm text-slate-500">Created {formatDateTime(person.created_at)}</p>
-              </CardContent>
-            </Card>
-          </Link>
+          <PersonListCard key={person.id} person={person} />
         ))}
       </div>
 
@@ -111,4 +87,3 @@ export default function PeoplePage() {
     </div>
   );
 }
-

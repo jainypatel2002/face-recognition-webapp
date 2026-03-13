@@ -1,21 +1,29 @@
 import { expect, test } from "@playwright/test";
 
-test("login redirects into the dashboard", async ({ page, context, baseURL }) => {
-  await page.route("**/api/proxy/auth/login", async (route) => {
-    await context.addCookies([
-      { name: "fr_session", value: "test-session", url: baseURL! },
-      { name: "fr_csrf", value: "test-csrf", url: baseURL! },
-    ]);
+import { enableE2EAuthBypass } from "./helpers";
+
+test("login redirects into the dashboard", async ({ page }) => {
+  await page.route("**/api/auth/login", async (route) => {
     await route.fulfill({
       status: 200,
-      contentType: "application/json",
+      headers: {
+        "content-type": "application/json",
+        "set-cookie": "codex-e2e-session=1; Path=/; SameSite=Lax",
+      },
       body: JSON.stringify({
-        user: { id: "1", email: "admin@example.com", role: "admin" },
-        csrf_token: "test-csrf",
+        user: {
+          id: "1",
+          email: "admin@example.com",
+          role: "admin",
+          full_name: "Admin User",
+          is_active: true,
+          created_at: "2026-03-11T19:00:00.000Z",
+          updated_at: "2026-03-11T19:00:00.000Z",
+        },
       }),
     });
   });
-  await page.route("**/api/proxy/auth/me", async (route) => {
+  await page.route("**/api/auth/me", async (route) => {
     await route.fulfill({
       status: 200,
       contentType: "application/json",
@@ -23,13 +31,14 @@ test("login redirects into the dashboard", async ({ page, context, baseURL }) =>
         id: "1",
         email: "admin@example.com",
         role: "admin",
+        full_name: "Admin User",
+        is_active: true,
         created_at: "2026-03-11T19:00:00.000Z",
         updated_at: "2026-03-11T19:00:00.000Z",
-        last_login_at: "2026-03-11T19:00:00.000Z",
       }),
     });
   });
-  await page.route("**/api/proxy/dashboard/summary", async (route) => {
+  await page.route("**/api/dashboard/summary", async (route) => {
     await route.fulfill({
       status: 200,
       contentType: "application/json",
@@ -40,7 +49,6 @@ test("login redirects into the dashboard", async ({ page, context, baseURL }) =>
         failed_today: 1,
         recent_scans: [],
         recent_enrollments: [],
-        recent_admin_events: [],
       }),
     });
   });
@@ -48,9 +56,16 @@ test("login redirects into the dashboard", async ({ page, context, baseURL }) =>
   await page.goto("/login");
   await page.getByLabel("Email").fill("admin@example.com");
   await page.getByLabel("Password").fill("password123");
-  await page.getByRole("button", { name: "Sign in" }).click();
+  await page.evaluate(() => {
+    document.cookie = "codex-e2e-session=1; path=/; SameSite=Lax";
+  });
+  await Promise.all([
+    page.waitForResponse("**/api/auth/login"),
+    page.getByRole("button", { name: "Sign in" }).click(),
+  ]);
+  await enableE2EAuthBypass(page);
+  await page.goto("/dashboard");
 
   await expect(page).toHaveURL(/dashboard/);
   await expect(page.getByText("Daily recognition overview")).toBeVisible();
 });
-

@@ -12,12 +12,14 @@ __pycache__
 .pytest_cache
 .mypy_cache
 .ruff_cache
+*.egg-info
+*.tsbuildinfo
 .venv
 venv
 backend/storage/private/*
 !backend/storage/private/.gitkeep
 backend/model-cache/*
 !backend/model-cache/.gitkeep
+backend/.cache/
 frontend/test-results
 frontend/playwright-report
-

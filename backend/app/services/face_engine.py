@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+import os
 from typing import Iterable
 from uuid import UUID
 
@@ -9,6 +10,13 @@ import numpy as np
 from app.core.config import get_settings
 
 settings = get_settings()
+
+
+class FaceEngineWarmupError(RuntimeError):
+    def __init__(self, message: str, *, category: str, details: dict[str, object] | None = None) -> None:
+        super().__init__(message)
+        self.category = category
+        self.details = details or {}
 
 
 @dataclass
@@ -59,10 +67,14 @@ class FaceEngine:
         self._app = None
 
     def warmup(self) -> None:
-        self._get_app()
+        try:
+            self._get_app()
+        except Exception as exc:
+            raise self._build_warmup_error(exc) from exc
 
     def _get_app(self):
         if self._app is None:
+            os.environ.setdefault("MPLCONFIGDIR", str(settings.matplotlib_config_dir))
             from insightface.app import FaceAnalysis
 
             self._app = FaceAnalysis(
@@ -73,6 +85,42 @@ class FaceEngine:
             )
             self._app.prepare(ctx_id=0, det_size=(settings.face_model_det_size, settings.face_model_det_size))
         return self._app
+
+    def _build_warmup_error(self, error: Exception) -> FaceEngineWarmupError:
+        message = str(error)
+        details = {
+            "cause": message,
+            "model_name": settings.face_model_name,
+            "model_cache_dir": str(settings.face_model_dir),
+        }
+        lower_message = message.lower()
+        if any(
+            token in lower_message
+            for token in (
+                "httpsconnectionpool",
+                "failed to resolve",
+                "max retries exceeded",
+                "connectionerror",
+                "nodename nor servname provided",
+            )
+        ):
+            return FaceEngineWarmupError(
+                (
+                    f"Recognition model '{settings.face_model_name}' is not cached locally and "
+                    "could not be downloaded. Connect to the internet once so InsightFace can "
+                    f"populate {settings.face_model_dir}, then restart the backend."
+                ),
+                category="MODEL_DOWNLOAD_FAILED",
+                details=details,
+            )
+        return FaceEngineWarmupError(
+            (
+                f"Recognition model '{settings.face_model_name}' could not be initialized. "
+                "Check the backend logs and /health for startup diagnostics."
+            ),
+            category="MODEL_INIT_FAILED",
+            details=details,
+        )
 
     def detect_faces(self, image: np.ndarray) -> list[DetectedFace]:
         app = self._get_app()
@@ -216,4 +264,3 @@ class FaceEngine:
 
 
 face_engine = FaceEngine()
-

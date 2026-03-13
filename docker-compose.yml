@@ -1,40 +1,16 @@
 version: "3.9"
 
 services:
-  postgres:
-    image: postgres:16-alpine
-    restart: unless-stopped
-    environment:
-      POSTGRES_DB: facerecognition
-      POSTGRES_USER: facerecognition
-      POSTGRES_PASSWORD: facerecognition
-    ports:
-      - "5432:5432"
-    volumes:
-      - postgres_data:/var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U facerecognition -d facerecognition"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-
   backend:
     build:
       context: ./backend
       dockerfile: Dockerfile
     restart: unless-stopped
     env_file:
-      - ./backend/.env.example
-    environment:
-      DATABASE_URL: postgresql+psycopg://facerecognition:facerecognition@postgres:5432/facerecognition
-      FRONTEND_ORIGIN: http://localhost:3000
+      - ./backend/.env
     ports:
       - "8000:8000"
-    depends_on:
-      postgres:
-        condition: service_healthy
     volumes:
-      - ./backend/storage:/app/storage
       - ./backend/model-cache:/app/model-cache
 
   frontend:
@@ -43,16 +19,10 @@ services:
       dockerfile: Dockerfile
     restart: unless-stopped
     env_file:
-      - ./frontend/.env.example
+      - ./frontend/.env.local
     environment:
-      NEXT_PUBLIC_APP_URL: http://localhost:3000
-      NEXT_PUBLIC_API_PROXY_BASE: /api/proxy
-      BACKEND_INTERNAL_URL: http://backend:8000
+      RECOGNITION_SERVICE_URL: http://backend:8000
     ports:
       - "3000:3000"
     depends_on:
       - backend
-
-volumes:
-  postgres_data:
-

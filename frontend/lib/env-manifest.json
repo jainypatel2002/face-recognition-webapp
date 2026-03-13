@@ -1,0 +1,27 @@
+{
+  "NEXT_PUBLIC_SUPABASE_URL": {
+    "group": "publicSupabase",
+    "requiredFor": "browser auth, SSR auth, and protected route checks",
+    "howToGet": "Copy the Project URL from Supabase Dashboard -> Project Settings -> API."
+  },
+  "NEXT_PUBLIC_SUPABASE_ANON_KEY": {
+    "group": "publicSupabase",
+    "requiredFor": "browser auth, SSR auth, and protected route checks",
+    "howToGet": "Copy the anon/public key from Supabase Dashboard -> Project Settings -> API."
+  },
+  "SUPABASE_SERVICE_ROLE_KEY": {
+    "group": "serverSupabase",
+    "requiredFor": "server-side Supabase admin reads and writes",
+    "howToGet": "Copy the service_role key from Supabase Dashboard -> Project Settings -> API. Keep this key on the server only."
+  },
+  "RECOGNITION_SERVICE_URL": {
+    "group": "recognitionService",
+    "requiredFor": "enrollment and scan API calls to the recognition backend",
+    "howToGet": "Set this to the recognition service base URL. Local default: http://127.0.0.1:8000."
+  },
+  "INTERNAL_API_SECRET": {
+    "group": "recognitionService",
+    "requiredFor": "authenticated requests from the Next.js server to the recognition backend",
+    "howToGet": "Set the same long random shared secret in frontend/.env.local and backend/.env."
+  }
+}

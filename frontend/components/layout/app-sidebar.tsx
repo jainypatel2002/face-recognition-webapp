@@ -18,16 +18,25 @@ import { useAuth } from "@/components/layout/auth-provider";
 
 const navItems = [
   { href: "/dashboard", label: "Dashboard", icon: Gauge },
-  { href: "/enroll", label: "Enroll", icon: UserPlus },
   { href: "/scan", label: "Scan", icon: Camera },
   { href: "/people", label: "People", icon: Users },
   { href: "/logs", label: "Logs", icon: ClipboardList },
-  { href: "/settings", label: "Settings", icon: Settings },
 ];
 
 export function AppSidebar() {
   const pathname = usePathname();
   const { user, logout } = useAuth();
+  const items =
+    user?.role === "admin"
+      ? [
+          navItems[0],
+          { href: "/enroll", label: "Enroll", icon: UserPlus },
+          navItems[1],
+          navItems[2],
+          navItems[3],
+          { href: "/settings", label: "Settings", icon: Settings },
+        ]
+      : navItems;
 
   return (
     <>
@@ -45,7 +54,7 @@ export function AppSidebar() {
         </div>
 
         <nav className="mt-6 space-y-2">
-          {navItems.map((item) => {
+          {items.map((item) => {
             const Icon = item.icon;
             const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
             return (
@@ -83,8 +92,13 @@ export function AppSidebar() {
       </aside>
 
       <nav className="fixed inset-x-4 bottom-4 z-30 xl:hidden">
-        <div className="grid grid-cols-6 gap-2 rounded-[26px] border border-border/80 bg-card/95 p-2 shadow-panel backdrop-blur">
-          {navItems.map((item) => {
+        <div
+          className={cn(
+            "grid gap-2 rounded-[26px] border border-border/80 bg-card/95 p-2 shadow-panel backdrop-blur",
+            items.length >= 6 ? "grid-cols-6" : "grid-cols-4",
+          )}
+        >
+          {items.map((item) => {
             const Icon = item.icon;
             const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
             return (
@@ -108,4 +122,3 @@ export function AppSidebar() {
     </>
   );
 }
-
